@@ -10,6 +10,8 @@ services:
       test: ["CMD-SHELL", "pg_isready -U leaks"]
       interval: 5s
       retries: 5
+    networks:
+      - backend
   web:
     build: ./
     image: leaks-api
@@ -23,10 +25,14 @@ services:
     init: true
     ports:
       - "127.0.0.1:8000:8080"  # 8000นอก 8080 ใน
+    networks:
+      - frontend
+      - backend
 
   scanner:
     image: leaks-api
     command: ["scan"]
+    profiles: ["scan"]
     environment:
       PGHOST: db
       PGUSER: leaks
@@ -35,7 +41,15 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    networks:
+      - frontend
+      - backend
 
 
 volumes:
   pgdata:
+
+networks:
+  frontend:
+  backend:
+    internal: true
