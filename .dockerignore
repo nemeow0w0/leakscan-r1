@@ -1,0 +1,7 @@
+.env
+.git
+*.md
+scripts/
+Dockerfile
+.dockerignore
+infra/
