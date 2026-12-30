@@ -1,0 +1,74 @@
+services:
+  db:
+    image: postgres:18.7-alpine3.25
+    environment:
+      POSTGRES_USER: leaks
+      POSTGRES_PASSWORD: ${PG_PASS}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U leaks"]
+      interval: 5s
+      retries: 5
+    networks:
+      - backend
+    restart: unless-stopped
+  web:
+    build: ./
+    image: leaks-api
+    environment:
+      PGHOST: db
+      PGUSER: leaks
+      PGPASSWORD: ${PG_PASS}
+    depends_on:
+      db:
+        condition: service_healthy
+    init: true
+    ports:
+      - "127.0.0.1:8000:8080"  # 8000นอก 8080 ใน
+    healthcheck:
+      test: ["CMD", "/services/leaks-r1", "health"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - frontend
+      - backend
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  scanner:
+    image: leaks-api
+    command: ["scan"]
+    profiles: ["scan"]
+    environment:
+      PGHOST: db
+      PGUSER: leaks
+      PGPASSWORD: ${PG_PASS}
+      REPOS: https://github.com/gitleaks/fake-leaks
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - frontend
+      - backend
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:size=512m
+
+
+volumes:
+  pgdata:
+
+networks:
+  frontend:
+  backend:
+    internal: true
