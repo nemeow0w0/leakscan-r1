@@ -28,6 +28,11 @@ services:
     networks:
       - frontend
       - backend
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
 
   scanner:
     image: leaks-api
@@ -44,6 +49,13 @@ services:
     networks:
       - frontend
       - backend
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:size=512m
 
 
 volumes:
